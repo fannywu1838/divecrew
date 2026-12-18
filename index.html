@@ -447,7 +447,11 @@ const SHOP=`3C 10 分鐘=20/3
 看一場電影=300`;
 let S={tab:'dive',shop:SHOP,goal:'',hist:[],pin:'',week:{},scope:{},stat:{},tasks:[{n:'數學習作',d:0},{n:'國語生字',d:0},{n:'英文單字',d:0}],sel:0,min:10,laps:1,next:null,run:null,phase:'',notes:[],earned:0,spent:0,log:{},idi:IDI,eng:ENG,chi:CHI,subj:'國語',pick:'',soc:SOC,sci:SCI,bank:{},passed:0,exam:'',draft:''};
 try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch{}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}};
+const LAST=S.at||0;let SV=0;try{localStorage.setItem('dc_t','1');SV=localStorage.getItem('dc_t')==='1'?1:0;localStorage.removeItem('dc_t')}catch{}
+const HOME=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+const save=()=>{try{S.at=Date.now();localStorage.setItem(K,JSON.stringify(S))}catch{SV=0}};
+const when=t=>{if(!t)return'沒有找到之前的存檔';const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`};
+const saveInfo=()=>`<h2>存檔檢查</h2><p>${SV?'✅ 這台裝置可以存檔。':'⚠️ 這台裝置現在<b>不能存檔</b>，關掉後紀錄會不見。請看下面的說明。'}</p><p class="small">開啟方式：${HOME?'主畫面圖示':'瀏覽器分頁'}　這次打開前的存檔：${when(LAST)}　網址：${esc(location.host+location.pathname)}</p>${SV?'':'<p class="small">常見原因：Safari 的「阻擋所有 Cookie」開著（設定 → App → Safari），或用了無痕模式。</p>'}`;
 const today=()=>S.log[day()]??={m:0,q:0,p:0};
 let G=null,ac;
 const beep=(...f)=>{try{ac??=new AudioContext();f.forEach((x,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=x;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start(ac.currentTime+i*.16);o.stop(ac.currentTime+i*.16+.14)})}catch{}};
@@ -669,7 +673,7 @@ const GIFTS=[['8 點前離開安親班',10],['沒人提醒，自己開始',5],['
 function adult(){
  if(S.pin&&!open)return`<h2>大人設定</h2><label class="date">輸入大人密碼<input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label><div class="row">${btn('unlock','打開','go')}<span role="status">${esc(said)}</span></div>`;
  const ds=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return[d.getMonth()+1+'/'+d.getDate(),S.log[day(d)]||{m:0,q:0}]}),mx=Math.max(30,...ds.map(d=>d[1].m));
- return`<h2>最近七天的專注時間</h2><div>${ds.map(([n,l])=>`<div class="bar"><span>${n}</span><span><i style="width:${l.m/mx*100}%"></i></span><span>${l.m} 分</span></div>`).join('')}</div>
+ return`${saveInfo()}<h2>最近七天的專注時間</h2><div>${ds.map(([n,l])=>`<div class="bar"><span>${n}</span><span><i style="width:${l.m/mx*100}%"></i></span><span>${l.m} 分</span></div>`).join('')}</div>
  <h2>送他珍珠</h2><p>在安親班或平常表現好，也可以加。他會在珍珠商店看到原因。</p>
  <div class="row">${GIFTS.map(([n,p],i)=>btn('gift',`${n}，加 ${p} 顆`,'',`data-i="${i}"`)).join('')}</div>
  <div class="gift"><label>原因<input id="why" maxlength="30" placeholder="例如：主動收書包"></label><label>顆數<input id="amt" type="number" min="1" max="500" value="10"></label>${btn('add1','加珍珠')}</div>
