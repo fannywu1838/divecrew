@@ -143,6 +143,8 @@ const CHI=`【字形和字音】
 「風兒輕輕唱著歌。」用了什麼修辭？=擬人/譬喻/排比/設問#把風當成人，會唱歌`;
 /* 每週內容更新：要換哪一格，就把那格的編號加 1 並填入新內容。編號沒變的格子不會動裝置上的內容。
    chi、soc、sci 用【課名】分課。paper 是考卷錯題，用【國語】【數學】這樣分科，會加進考前衝刺，不會蓋掉原有的題目。date 填更新日期，例如 2026/12/19。 */
+const BUILD='2026-12-19a';
+(async()=>{try{const h=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()),m=h.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!sessionStorage.dcUp){sessionStorage.dcUp=1;location.replace(location.pathname+'?v='+m[1])}}catch{}})();
 const WEEK={date:'2026/12/19',
 idi:[0,``],
 eng:[1,`tap=敲擊、水龍頭
