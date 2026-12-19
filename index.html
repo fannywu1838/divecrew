@@ -143,7 +143,7 @@ const CHI=`【字形和字音】
 「風兒輕輕唱著歌。」用了什麼修辭？=擬人/譬喻/排比/設問#把風當成人，會唱歌`;
 /* 每週內容更新：要換哪一格，就把那格的編號加 1 並填入新內容。編號沒變的格子不會動裝置上的內容。
    chi、soc、sci 用【課名】分課。paper 是考卷錯題，用【國語】【數學】這樣分科，會加進考前衝刺，不會蓋掉原有的題目。date 填更新日期，例如 2026/12/19。 */
-const BUILD='2026-12-19a';
+const BUILD='2026-12-19b';
 (async()=>{try{const h=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()),m=h.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!sessionStorage.dcUp){sessionStorage.dcUp=1;location.replace(location.pathname+'?v='+m[1])}}catch{}})();
 const WEEK={date:'2026/12/19',
 idi:[0,``],
@@ -704,7 +704,7 @@ function adult(){
  <h2>大人密碼</h2>${S.pin?`<p>已經設定密碼，換到別頁後就會鎖住。</p><div class="row">${btn('nopin','取消密碼')}</div>`:`<p>設定後，要輸入密碼才能進這一頁。請記下來，忘記的話只能清除瀏覽器資料重來。</p><div class="add date2"><input id="newpin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="新的大人密碼" placeholder="4 到 8 個數字">${btn('setpin','設定')}</div>`}
  <p role="status">${esc(said)}</p>
  <h2>正式開始</h2><p>試用完可以清除珍珠、專注時間、錯題和兌換紀錄。成語、單字、題目、獎勵和密碼會留著。</p><div class="row">${btn('wipe',asked==='wipe'?'確定清除，不能復原':'清除紀錄，重新開始',asked==='wipe'?'sure':'')}</div>
- <p class="small">輸入後會自動儲存，只存在這台裝置的瀏覽器。專注潛航照預定的時間給珍珠，每 1 分鐘 1 顆，超過時間不再多給；過一半時間後提早寫完，再加 5 顆。遊戲一回第一次就答對四分之三以上得 2 顆，每天最多 30 顆。</p>`;
+ <p class="small">輸入後會自動儲存，只存在這台裝置的瀏覽器。專注潛航照預定的時間給珍珠，每 1 分鐘 1 顆，超過時間不再多給；過一半時間後提早寫完，再加 5 顆。遊戲一回第一次就答對 6 題以上得 4 顆（英文拼字一回 6 題，要全對），每天最多 30 顆。</p>`;
 }
 let said='';
 function draw(){head();M.innerHTML=S.tab==='dive'?dive():S.tab==='adult'?adult():S.tab==='shop'?shopView():game();scene()}
@@ -735,7 +735,7 @@ const A={
  rm:i=>{delete S.bank[Object.keys(S.bank)[i]];said='已移除。'},
  copy:()=>{const b=M.querySelector('[data-a=copy]'),no=()=>{getSelection().selectAllChildren($('ask'));b.textContent='已選取，請長按複製'};try{navigator.clipboard.writeText(ASK).then(()=>{b.textContent='已複製'},no)}catch{no()}return 1},
  back:()=>{G.q[0].u.pop()},
- next:()=>{const q=G.q.shift();if(G.done===1)G.ok++;else{q.r=1;if(q.u)q.u=[];G.q.push(q)}G.done=0;if(!G.q.length&&!G.paid){G.paid=1;G.need=Math.ceil(G.n*.75);if(G.first>=G.need)G.p=gain(2,1)}},
+ next:()=>{const q=G.q.shift();if(G.done===1)G.ok++;else{q.r=1;if(q.u)q.u=[];G.q.push(q)}G.done=0;if(!G.q.length&&!G.paid){G.paid=1;G.need=Math.min(6,G.n);if(G.first>=G.need)G.p=gain(4,1)}},
  buy:i=>{const g=goods()[i];if(asked!=='buy'+i){asked='buy'+i;return}asked='';if(g&&bal()>=g.p&&leftToday(g)>0){S.spent+=g.p;note('buy',g.n,g.p);beep(523,659,784,1047)}},
  goal:i=>{const n=goods()[i].n;S.goal=S.goal===n?'':n},
  gift:i=>{S.earned+=GIFTS[i][1];note('add',...GIFTS[i])},
