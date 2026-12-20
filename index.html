@@ -31,11 +31,18 @@ nav button[aria-pressed=true] img{transform:scale(1.1) rotate(-4deg)}
 button.go{background:linear-gradient(#ffd84d,#ffb81c);box-shadow:0 4px 0 #d98e00;font-size:19px;padding:10px 28px;color:#5a3500;border-radius:999px}
 #sea{position:relative;height:clamp(270px,44vh,430px);overflow:hidden;background:var(--bg) center 88%/cover;margin:0 max(3vw,12px);border-radius:28px;border:4px solid #fffaf0;box-shadow:0 6px 18px #0b4f6326}
 #sea.slim{height:130px}
-#sea svg{width:100%;height:100%;display:block}
+#sea{container-type:size}
+#sea svg{width:100%;height:100%;display:block;position:relative;z-index:1}
 #subm{transition:transform 1s linear}
-#zoo image{transition:opacity .6s}
-#zoo .lock{opacity:.22;filter:grayscale(1) brightness(.45)}
-#hud{position:absolute;left:16px;top:12px;background:#fffaf0e6;color:#0b4f63;border:2px dashed #8fd0d8;border-radius:18px;padding:6px 16px;max-width:60%}
+/* 海底夥伴：每隻在自己的範圍裡游來游去，不會超出邊框 */
+#zoo{position:absolute;inset:0;pointer-events:none}
+.lane{position:absolute;left:calc(var(--l)*1%);top:calc(var(--t)*1%);width:calc(var(--w)*1% - var(--h)*var(--r)*1cqh);height:calc(var(--h)*1cqh);transition:opacity .6s}
+.lane>span{position:absolute;top:0;left:0;height:100%;animation:swim var(--d) ease-in-out infinite var(--dl)}
+.lane img{height:100%;display:block;animation:bob calc(var(--d)/5) ease-in-out infinite alternate var(--dl)}
+.lane.lock{opacity:.22;filter:grayscale(1) brightness(.45)}.lane.lock *{animation-play-state:paused}
+@keyframes swim{0%{left:0;transform:scaleX(var(--f))}46%{left:100%;transform:scaleX(var(--f))}50%{left:100%;transform:scaleX(calc(var(--f)*-1))}96%{left:0;transform:scaleX(calc(var(--f)*-1))}100%{left:0;transform:scaleX(var(--f))}}
+@keyframes bob{from{transform:translateY(calc(var(--b)*-1%)) rotate(-3deg)}to{transform:translateY(calc(var(--b)*1%)) rotate(3deg)}}
+#hud{z-index:2;position:absolute;left:16px;top:12px;background:#fffaf0e6;color:#0b4f63;border:2px dashed #8fd0d8;border-radius:18px;padding:6px 16px;max-width:60%}
 #hud b{display:block;font-size:clamp(34px,8vw,56px);line-height:1.1;font-variant-numeric:tabular-nums}
 .slim #hud b{font-size:24px}
 main{max-width:900px;margin:18px auto 0;padding:28px 22px 36px;display:grid;gap:18px;position:relative;background:#fffaf0;border-radius:28px;box-shadow:0 6px 18px #0b4f6326;width:calc(100% - 24px)}
@@ -69,15 +76,15 @@ label.chk input{width:28px;min-height:28px;height:28px;flex:none;accent-color:#0
 .bar{display:grid;grid-template-columns:70px 1fr 70px;gap:10px;align-items:center}
 .bar i{display:block;height:20px;border-radius:6px;background:var(--sea)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
-@media(prefers-reduced-motion:reduce){#subm{transition:none}}
+@media(prefers-reduced-motion:reduce){#subm{transition:none}.lane *{animation:none!important}}
 </style>
 </head>
 <body>
 <header><h1>功課潛水隊</h1><div id="bal"><i></i><span id="pearls"></span></div></header>
 <nav id="nav" aria-label="選擇活動"></nav>
 <div id="sea">
+<div id="zoo" aria-hidden="true"></div>
 <svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-<g id="zoo"></g>
 <g id="subm"><image id="subimg" x="-75" y="-45" width="150" height="90"/></g></svg>
 <div id="hud" role="timer"><span id="hl"></span><b id="ht"></b></div>
 </div>
@@ -140,7 +147,7 @@ const CHI=`【字形和字音】
 「風兒輕輕唱著歌。」用了什麼修辭？=擬人/譬喻/排比/設問#把風當成人，會唱歌`;
 /* 每週內容更新：要換哪一格，就把那格的編號加 1 並填入新內容。編號沒變的格子不會動裝置上的內容。
    chi、soc、sci 用【課名】分課。paper 是考卷錯題，用【國語】【數學】這樣分科，會加進考前衝刺，不會蓋掉原有的題目。date 填更新日期，例如 2026/12/19。 */
-const BUILD='2026-12-20d';
+const BUILD='2026-12-20e';
 (async()=>{try{const h=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()),m=h.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!sessionStorage.dcUp){sessionStorage.dcUp=1;location.replace(location.pathname+'?v='+m[1])}}catch{}})();
 const WEEK={date:'2026/12/19',
 idi:[0,``],
@@ -601,12 +608,15 @@ eng:{n:'英文拼字',sub:'看中文，點字母拼出來，不用動筆。',nee
 const TABS=[['dive','專注潛航'],...Object.entries(GAMES).map(([k,g])=>[k,g.n]),['shop','珍珠商店'],['adult','大人設定']];
 
 /* 海底生物：累積珍珠解鎖 */
-const ZOO=[[10,'小丑魚',570,105,'clown',84],[30,'水母',690,45,'jelly',74],[60,'海龜',120,245,'turtle',104],[100,'章魚',20,150,'octo',90],[130,'海豚',250,45,'dolphin',88],[160,'鯨魚',540,250,'whale',100],[220,'海馬',715,215,'seahorse',66],[300,'海星',345,300,'star',62]];
+/* [珍珠, 名字, 圖, 寬高比, 範圍左%, 範圍寬%, 上%, 高%, 來回秒數, 臉朝右1/朝左-1, 上下漂幅度] */
+const ZOO=[[10,'小丑魚','clown',1.26,40,58,20,17,16,1,10],[30,'水母','jelly',.91,62,36,9,22,24,1,22],[60,'海龜','turtle',1.26,2,55,58,22,26,1,6],
+[100,'章魚','octo',1.09,2,40,26,22,20,1,18],[130,'海豚','dolphin',.86,12,70,4,22,13,1,12],[160,'鯨魚','whale',1.13,42,56,52,25,30,-1,6],
+[220,'海馬','seahorse',.72,74,24,34,22,14,1,25],[300,'海星','star',1.05,28,44,77,15,40,1,3]];
 function gain(n,quiz){const t=today();if(quiz){n=Math.min(n,100-t.p);if(n<=0)return 0;t.p+=n}S.earned+=n;save();head();return n}
 function head(){
  $('pearls').textContent=(S.earned-S.spent)+' 顆珍珠';
  const nv=$('nav'),z=$('zoo');
- if(!nv.firstChild){nv.innerHTML=TABS.map(([k,n])=>`<button data-tab="${k}"><img src="${ART['i_'+k]}" alt="">${n}</button>`).join('');z.innerHTML=ZOO.map(([p,n,x,y,k,w])=>`<image href="${ART[k]}" x="${x}" y="${y}" width="${w}" height="${w}"><title>${n}</title></image>`).join('');$('subimg').setAttribute('href',ART.sub)}
+ if(!nv.firstChild){nv.innerHTML=TABS.map(([k,n])=>`<button data-tab="${k}"><img src="${ART['i_'+k]}" alt="">${n}</button>`).join('');z.innerHTML=ZOO.map(([p,n,k,r,l,w,t,h,d,f,b],i)=>`<div class="lane" style="--l:${l};--w:${w};--t:${t};--h:${h};--r:${r};--d:${d}s;--f:${f};--b:${b};--dl:-${(i*3.7)%d}s"><span><img src="${ART[k]}" alt="${n}"></span></div>`).join('');$('subimg').setAttribute('href',ART.sub)}
  for(const b of nv.children)b.setAttribute('aria-pressed',S.tab===b.dataset.tab);
  ZOO.forEach((q,i)=>z.children[i].classList.toggle('lock',S.earned<q[0]));
 }
