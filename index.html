@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>功課潛水隊</title>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
 <meta name="claude:search" content="國小高年級的專注與複習小遊戲。孩子選一項功課啟動潛水艇專注計時，長作業可分成幾趟並安排休息，時間到還專心可以接著寫，完成檢查後得珍珠；另有抓錯偵探、數學快答、成語猜猜、英文拼字、國語闖關、社會探險、自然實驗室七個遊戲，以及會自動收集錯題、倒數考試日期的考前衝刺，可只練某一科；各科可選一課或總複習，看每課答對率。大人可以換成當週的成語、單字和社會自然題目，並設定珍珠商店的獎勵，孩子存珍珠來兌換。海底插畫風格，類似番茄鐘加測驗遊戲。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
@@ -147,7 +149,7 @@ const CHI=`【字形和字音】
 「風兒輕輕唱著歌。」用了什麼修辭？=擬人/譬喻/排比/設問#把風當成人，會唱歌`;
 /* 每週內容更新：要換哪一格，就把那格的編號加 1 並填入新內容。編號沒變的格子不會動裝置上的內容。
    chi、soc、sci 用【課名】分課。paper 是考卷錯題，用【國語】【數學】這樣分科，會加進考前衝刺，不會蓋掉原有的題目。date 填更新日期，例如 2026/12/19。 */
-const BUILD='2026-12-22a';
+const BUILD='2026-12-22b';
 (async()=>{try{const h=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()),m=h.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!sessionStorage.dcUp){sessionStorage.dcUp=1;location.replace(location.pathname+'?v='+m[1])}}catch{}})();
 const WEEK={date:'2026/12/22',
 idi:[0,``],
@@ -802,6 +804,10 @@ const goods=()=>S.shop.split('\n').map(l=>{const i=Math.max(l.lastIndexOf('='),l
 const bal=()=>S.earned-S.spent,leftToday=g=>g.m?g.m-S.hist.filter(h=>h.t==='buy'&&h.n===g.n&&h.d===day()).length:1/0;
 const note=(t,n,p)=>{S.hist.unshift({t,n,p,d:day()});S.hist.length=Math.min(S.hist.length,300)},md=d=>d.split('-').slice(1).map(Number).join('/');
 let asked='',open=false;
+/* 搬紀錄：整包存檔變成一段文字；沒改過的題庫不用帶 */
+const MV='潛水隊紀錄:',BANKS=['idi','eng','chi','soc','sci'];
+const packUp=()=>{const o={...S,run:null,next:null,phase:'',tab:'adult'};for(const k of BANKS)if(o[k]===WEEK[k][1].trim())delete o[k];let b='';for(const c of new TextEncoder().encode(JSON.stringify(o)))b+=String.fromCharCode(c);return MV+btoa(b)+':完'};
+const unpack=t=>{try{t=t.replace(/\s/g,'');const i=t.indexOf(MV),j=t.indexOf(':完',i);if(i<0||j<0)return null;const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.slice(i+MV.length,j)),c=>c.charCodeAt(0))));return o&&Number.isFinite(o.earned)&&Number.isFinite(o.spent)&&Array.isArray(o.hist)&&Array.isArray(o.tasks)&&o.week?o:null}catch{return null}};
 const paste=(t,def)=>{let n=0;for(const u of split(t)){const j=SUBJ.find(s=>u.u.includes(s)&&s!=='其他')||def;for(const x of quiz(u.t)){n++;keep('paper|'+x.q,'paper',opt(x.q,x.o[0],x.o.slice(1),`答案是「${x.o[0]}」。${x.w}`),j)}}return n};
 const weekly=()=>{for(const k of['idi','eng','chi','soc','sci','shop','paper']){const[v,t]=WEEK[k];if(v>(S.week[k]||0)){if(k==='paper')paste(t,'其他');else if(t.trim())S[k]=t.trim();S.week[k]=v}}save()};
 const left=()=>{const r=S.run;return r?Math.max(0,r.pause??r.end-Date.now()):0};
@@ -873,7 +879,7 @@ const GIFTS=[['8 點前離開安親班',10],['沒人提醒，自己開始',5],['
 function adult(){
  if(S.pin&&!open)return`<h2>大人設定</h2><label class="date">輸入大人密碼<input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label><div class="row">${btn('unlock','打開','go')}<span role="status">${esc(said)}</span></div>`;
  const ds=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return[d.getMonth()+1+'/'+d.getDate(),S.log[day(d)]||{m:0,q:0}]}),mx=Math.max(30,...ds.map(d=>d[1].m));
- return`${saveInfo()}<h2>最近七天的專注時間</h2><div>${ds.map(([n,l])=>`<div class="bar"><span>${n}</span><span><i style="width:${l.m/mx*100}%"></i></span><span>${l.m} 分</span></div>`).join('')}</div>
+ return`${saveInfo()}<h2>搬紀錄</h2><p>換圖示或換 iPad 時用。珍珠、練習紀錄、商店和設定會一起搬。</p><div class="row">${btn('mvout','複製我的紀錄')}<span role="status" id="mvs">${esc(mvsaid)}</span></div><textarea id="mv" rows="3" aria-label="貼上紀錄" placeholder="在新的圖示裡，把紀錄貼在這裡"></textarea><div class="row">${btn('mvin','搬進來')}</div><h2>最近七天的專注時間</h2><div>${ds.map(([n,l])=>`<div class="bar"><span>${n}</span><span><i style="width:${l.m/mx*100}%"></i></span><span>${l.m} 分</span></div>`).join('')}</div>
  <h2>送他珍珠</h2><p>在安親班或平常表現好，也可以加。他會在珍珠商店看到原因。</p>
  <div class="row">${GIFTS.map(([n,p],i)=>btn('gift',`${n}，加 ${p} 顆`,'',`data-i="${i}"`)).join('')}</div>
  <div class="gift"><label>原因<input id="why" maxlength="30" placeholder="例如：主動收書包"></label><label>顆數<input id="amt" type="number" min="1" max="500" value="10"></label>${btn('add1','加珍珠')}</div>
@@ -891,7 +897,7 @@ function adult(){
  <h2>正式開始</h2><p>試用完可以清除珍珠、專注時間、錯題和兌換紀錄。成語、單字、題目、獎勵和密碼會留著。</p><div class="row">${btn('wipe',asked==='wipe'?'確定清除，不能復原':'清除紀錄，重新開始',asked==='wipe'?'sure':'')}</div>
  <p class="small">輸入後會自動儲存，只存在這台裝置的瀏覽器。專注潛航照預定的時間給珍珠，每 1 分鐘 1 顆，超過時間不再多給；過一半時間後提早寫完，再加 5 顆。遊戲一回第一次就答對 6 題以上得 3 顆（英文拼字一回 6 題，要全對），每天最多 100 顆。</p>`;
 }
-let said='';
+let said='',mvsaid='';
 function draw(){head();M.innerHTML=S.tab==='dive'?dive():S.tab==='adult'?adult():S.tab==='shop'?shopView():game();scene()}
 const pay=(r,e)=>{const L=Math.round(r.len/6e4),m=spent(r);return r.over?L:e&&m>=L/2?L+5:Math.min(m,L)};
 function lapEnd(){const r=S.run,m=spent(r),p=pay(r);if((r.lap||1)>=(r.laps||1))return finish(m,p);S.pay=p;const n=S.notes,nx={task:r.task,len:r.len,lap:r.lap+1,laps:r.laps};S.got=m;rest();S.notes=n;S.next=nx;S.tab='dive';G=null;save();beep(523,659,784);draw()}
@@ -919,6 +925,8 @@ const A={
  put:()=>{const n=paste(S.draft,S.subj);const bad=S.draft.split('\n').filter(l=>l.trim()&&!/^【.+】$/.test(l.trim())&&!quiz(l).length);S.draft=bad.join('\n');said=n?`加入了 ${n} 題。`:'';if(bad.length)said+=`有 ${bad.length} 行格式不對，留在格子裡。`;if(!said)said='先貼上題目。'},
  rm:i=>{delete S.bank[Object.keys(S.bank)[i]];said='已移除。'},
  copy:()=>{const b=M.querySelector('[data-a=copy]'),no=()=>{getSelection().selectAllChildren($('ask'));b.textContent='已選取，請長按複製'};try{navigator.clipboard.writeText(ASK).then(()=>{b.textContent='已複製'},no)}catch{no()}return 1},
+ mvout:()=>{const t=packUp(),m=$('mvs'),no=()=>{$('mv').value=t;$('mv').focus();$('mv').select();m.textContent='請在下面的格子長按，選「拷貝」。'};try{navigator.clipboard.writeText(t).then(()=>{m.textContent=`已複製，裡面有 ${bal()} 顆珍珠。`},no)}catch{no()}return 1},
+ mvin:()=>{const v=$('mv').value,o=unpack(v),b=M.querySelector('[data-a=mvin]'),m=$('mvs');if(!o){m.textContent=v.trim()?'這段紀錄不完整，請回舊的圖示重新複製。':'先把紀錄貼到格子裡。';b.textContent='搬進來';asked='';return 1}if(asked!=='mvin'){asked='mvin';b.textContent=`確定搬進來（${o.earned-o.spent} 顆珍珠），蓋掉這裡的紀錄`;b.className='sure';return 1}asked='';Object.assign(S,o);open=true;weekly();mvsaid=`搬好了！現在有 ${bal()} 顆珍珠。`},
  back:()=>{G.q[0].u.pop()},
  next:()=>{const q=G.q.shift();if(G.done===1)G.ok++;else{q.r=1;if(q.u)q.u=[];G.q.push(q)}G.done=0;if(!G.q.length&&!G.paid){G.paid=1;G.need=Math.min(6,G.n);if(G.first>=G.need)G.p=gain(3,1)}},
  buy:i=>{const g=goods()[i];if(asked!=='buy'+i){asked='buy'+i;return}asked='';if(g&&bal()>=g.p&&leftToday(g)>0){S.spent+=g.p;note('buy',g.n,g.p);beep(523,659,784,1047)}},
@@ -933,7 +941,7 @@ const A={
  wipe:()=>{if(asked!=='wipe'){asked='wipe';return}asked='';Object.assign(S,{earned:0,spent:0,passed:0,log:{},bank:{},stat:{},mst:{},scope:{},pick:'',hist:[],notes:[],run:null,next:null,phase:'',got:0});S.tasks.forEach(t=>t.d=0);S.sel=0;S.week.paper=0;weekly();said='紀錄已清除，可以正式開始了。'}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.tab){S.tab=b.dataset.tab;G=null;said='';asked='';open=false;save();draw();return}
+ if(b.dataset.tab){S.tab=b.dataset.tab;G=null;said='';mvsaid='';asked='';open=false;save();draw();return}
  const a=b.dataset.a;if(a==='ans'){const q=G.q[0];judge(q.l?+b.dataset.v===q.e:b.dataset.v===q.a,b.dataset.v);return}
  if(asked&&asked!==a+(b.dataset.i||''))asked='';
  if(a==='pick')S.pick=b.dataset.v;
