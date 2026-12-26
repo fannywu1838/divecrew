@@ -149,7 +149,7 @@ const CHI=`【字形和字音】
 「風兒輕輕唱著歌。」用了什麼修辭？=擬人/譬喻/排比/設問#把風當成人，會唱歌`;
 /* 每週內容更新：要換哪一格，就把那格的編號加 1 並填入新內容。編號沒變的格子不會動裝置上的內容。
    chi、soc、sci 用【課名】分課。paper 是考卷錯題，用【國語】【數學】這樣分科，會加進考前衝刺，不會蓋掉原有的題目。date 填更新日期，例如 2026/12/19。 */
-const BUILD='2026-12-25b';
+const BUILD='2026-12-26a';
 (async()=>{try{const h=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()),m=h.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!sessionStorage.dcUp){sessionStorage.dcUp=1;location.replace(location.pathname+'?v='+m[1])}}catch{}})();
 const WEEK={date:'2026/12/25',
 idi:[0,``],
@@ -957,7 +957,7 @@ const topic=(n,k,sub)=>({n,sub:sub+'有 💡 的是動腦題，要多想一下�
 /* 考前衝刺：s=0 還沒答對，s=1 答對過一天，改天再對一次就過關 */
 const due=b=>b.s===0||b.d<day(),fresh=({g,q})=>({...q,...(q.o?{o:mix(q.o)}:{}),...(q.w?{t:mix(q.w),u:[]}:{}),g});
 const keep=(k,g,q,j=S.bank[k]?.j)=>{const{k:_,r,g:__,msg,...c}=q;S.bank[k]={g,q:c,s:0,d:day(),...(j?{j}:{})}};
-const SUBJ=['國語','數學','英文','社會','自然','其他'],OF={chi:'國語',idi:'國語',math:'數學',bug:'數學',eng:'英文',soc:'社會',sci:'自然'},subj=b=>b.j||OF[b.g]||'其他';
+const SUBJ=['國語','數學','社會','自然','其他'],OF={chi:'國語',idi:'國語',math:'數學',bug:'數學',eng:'英文',soc:'社會',sci:'自然'},subj=b=>b.j||OF[b.g]||'其他';
 const picked=()=>{const a=Object.entries(S.bank),f=a.filter(([,b])=>subj(b)===S.pick);return f.length?f:a};
 const daysLeft=()=>{if(!S.exam)return null;const[y,m,d]=S.exam.split('-').map(Number),n=new Date();return Math.round((new Date(y,m-1,d)-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5)};
 const GAMES={
@@ -994,7 +994,7 @@ const MV='潛水隊紀錄:',BANKS=['idi','eng','chi','soc','sci'];
 const packUp=()=>{const o={...S,run:null,next:null,phase:'',tab:'adult'};for(const k of BANKS)if(o[k]===WEEK[k][1].trim())delete o[k];let b='';for(const c of new TextEncoder().encode(JSON.stringify(o)))b+=String.fromCharCode(c);return MV+btoa(b)+':完'};
 const unpack=t=>{try{t=t.replace(/\s/g,'');const i=t.indexOf(MV),j=t.indexOf(':完',i);if(i<0||j<0)return null;const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.slice(i+MV.length,j)),c=>c.charCodeAt(0))));return o&&Number.isFinite(o.earned)&&Number.isFinite(o.spent)&&Array.isArray(o.hist)&&Array.isArray(o.tasks)&&o.week?o:null}catch{return null}};
 const paste=(t,def)=>{let n=0;for(const u of split(t)){const j=SUBJ.find(s=>u.u.includes(s)&&s!=='其他')||def;for(const x of quiz(u.t)){n++;keep('paper|'+x.q,'paper',opt(x.q,x.o[0],x.o.slice(1),`答案是「${x.o[0]}」。${x.w}`),j)}}return n};
-const weekly=()=>{for(const k of['idi','eng','chi','soc','sci','shop','paper']){const[v,t]=WEEK[k];if(v>(S.week[k]||0)){if(k==='paper')paste(t,'其他');else if(t.trim())S[k]=t.trim();S.week[k]=v}}save()};
+const weekly=()=>{for(const k of['idi','eng','chi','soc','sci','shop','paper']){const[v,t]=WEEK[k];if(v>(S.week[k]||0)){if(k==='paper')paste(t,'其他');else if(t.trim())S[k]=t.trim();S.week[k]=v}}/* 考前衝刺不放英文 */for(const k in S.bank)if(subj(S.bank[k])==='英文')delete S.bank[k];if(S.pick==='英文')S.pick='';if(!SUBJ.includes(S.subj))S.subj=SUBJ[0];save()};
 const left=()=>{const r=S.run;return r?Math.max(0,r.pause??r.end-Date.now()):0};
 /* 時間到不打斷：最多接著寫 15 分鐘 */
 const XTRA=9e5,spent=r=>Math.floor((r.over?r.len+Math.min(Date.now()-r.end,XTRA):r.len-left())/6e4);
@@ -1048,7 +1048,7 @@ function sprint(){
  const B=picked().map(x=>x[1]),n=B.length,r=B.filter(due).length,w=n-r,L=daysLeft();
  return`<h2>${n?`${on}還有 ${n} 題沒過關`:'目前沒有錯題'}</h2>
  ${cnt.length>1?`<div class="row">${[['',all.length],...cnt].map(([s,c])=>`<button class="pick" data-a="pick" data-v="${s}" aria-pressed="${on===s}">${s||'全部'} ${c} 題</button>`).join('')}</div>`:''}
- ${n?`<div class="tally"><p><b>${r}</b>今天要練</p><p><b>${w}</b>明天再考一次</p><p><b>${S.passed}</b>已經過關</p></div>`:`<p>平常在其他遊戲答錯的題目，會自動存到這裡。${S.passed?`已經過關 ${S.passed} 題。`:''}</p>`}
+ ${n?`<div class="tally"><p><b>${r}</b>今天要練</p><p><b>${w}</b>明天再考一次</p><p><b>${S.passed}</b>已經過關</p></div>`:`<p>平常在其他遊戲答錯的題目，會自動存到這裡（英文拼字除外）。${S.passed?`已經過關 ${S.passed} 題。`:''}</p>`}
  ${n?`<div class="row">${btn('play',r?'開始衝刺':'今天的都練完了，再複習一次',r?'go':'')}</div><p>一題要在兩個不同的日子都答對，才算過關。一回最多 10 題。</p>`:''}
  <label class="date">考試第一天<input id="exam" type="date" value="${esc(S.exam)}"></label>${L!=null&&L<0?'<p>這次考試結束了，可以換成下一次的日期。</p>':''}`;
 }
@@ -1070,7 +1070,7 @@ function adult(){
  <div class="gift"><label>原因<input id="why" maxlength="30" placeholder="例如：主動收書包"></label><label>顆數<input id="amt" type="number" min="1" max="500" value="10"></label>${btn('add1','加珍珠')}</div>
  ${S.hist.length?`<h2>兌換和加珍珠的紀錄</h2><div>${S.hist.slice(0,12).map((h,i)=>`<div class="task ${h.u?'done':''}"><span class="name">${md(h.d)}　${esc(h.n)}，${h.t==='buy'?'用掉':'加'} ${h.p} 顆</span>${h.t==='buy'&&!h.u?`<button data-a="paid" data-i="${i}">已兌現</button>`:''}${h.u?'':`<button data-a="back1" data-i="${i}">取消</button>`}</div>`).join('')}</div>`:''}
  <h2>商店的獎勵</h2><p>一行一個：獎勵=顆數。想限制一天幾次，就在後面加「/次數」，例如「3C 10 分鐘=20/3」是一天最多 3 次。</p><textarea id="shop" rows="8" aria-label="商店的獎勵">${esc(S.shop)}</textarea><p>可用 <span id="nshop">${goods().length}</span> 個獎勵</p>
- <h2>考前衝刺的錯題</h2><p>遊戲裡答錯的會自動存進來。考卷上的錯題可以貼在這裡，一行一題：題目=正確答案/錯的/錯的/錯的#說明。分數請寫成「4分之3」。</p>
+ <h2>考前衝刺的錯題</h2><p>遊戲裡答錯的會自動存進來（英文拼字除外）。考卷上的錯題可以貼在這裡，一行一題：題目=正確答案/錯的/錯的/錯的#說明。分數請寫成「4分之3」。</p>
  <label class="date">這些錯題是哪一科<select id="subj">${SUBJ.map(s=>`<option${s===S.subj?' selected':''}>${s}</option>`).join('')}</select></label><textarea id="draft" rows="4" aria-label="貼上考卷錯題">${esc(S.draft)}</textarea><div class="row">${btn('put','加入錯題')}<span role="status">${esc(said)}</span></div>
  ${Object.keys(S.bank).length?`<details><summary>看全部 ${Object.keys(S.bank).length} 題</summary>${Object.entries(S.bank).map(([k,x],i)=>`<div class="task"><span class="name">${subj(x)}：${esc(x.q.q||x.q.t)}</span><button data-a="rm" data-i="${i}" aria-label="移除 ${esc(x.q.q||x.q.t)}">移除</button></div>`).join('')}</details>`:''}
  <h2>換成這週的內容</h2><p>${WEEK.date?`每週內容更新：${WEEK.date}。`:'每週內容還沒有更新過，目前是示範內容。'}也可以自己改，一行一個，中間用「=」隔開。想分課，就在每課前面加一行「【第 3 課】」，孩子就能選範圍。</p><div class="two"><label>成語=意思<textarea id="idi" rows="10">${esc(S.idi)}</textarea></label><label>英文=中文<textarea id="eng" rows="10">${esc(S.eng)}</textarea></label></div>
@@ -1090,7 +1090,7 @@ function finish(min,p){S.run=null;S.next=null;S.phase='check';S.got=min;S.pay=p;
 function judge(ok,v){const q=G.q[0],g=q.g||S.tab,k=q.k||g+'|'+(q.q||q.t),b=S.bank[k];
  if(!q.r&&SCOPED.includes(g))S.stat[g+'|'+q.q]=ok?1:0;
  if(!q.r&&S.tab==='math'&&q.mu){const m=(S.mst??={})[q.mu]??=[0,0];m[1]++;if(ok)m[0]++}
- if(!q.r){if(!ok)keep(k,g,q);else if(q.k&&b&&due(b)){if(b.s){delete S.bank[k];S.passed++;q.msg='這題過關！'}else{b.s=1;b.d=day();q.msg='改天再答對一次就過關。'}}}G.v=v;G.done=ok?1:2;if(ok){sfx(1);if(!q.r)G.first++}else{sfx(0);if(!q.r)G.miss.push(q.l?q.t+' → '+q.why:!/^(idi|eng)$/.test(g)?q.q+' → '+q.why:q.why)}if(!q.r)today().q++;save();draw()}
+ if(!q.r){if(!ok){if(g!=='eng')keep(k,g,q)}else if(q.k&&b&&due(b)){if(b.s){delete S.bank[k];S.passed++;q.msg='這題過關！'}else{b.s=1;b.d=day();q.msg='改天再答對一次就過關。'}}}G.v=v;G.done=ok?1:2;if(ok){sfx(1);if(!q.r)G.first++}else{sfx(0);if(!q.r)G.miss.push(q.l?q.t+' → '+q.why:!/^(idi|eng)$/.test(g)?q.q+' → '+q.why:q.why)}if(!q.r)today().q++;save();draw()}
 const addT=()=>{const v=$('newt').value.trim();if(v){S.tasks.push({n:v,d:0});if(!S.tasks[S.sel]||S.tasks[S.sel].d)S.sel=S.tasks.length-1}};
 const addN=()=>{const v=$('note').value.trim();if(v)S.notes.push(v)};
 const rest=()=>{const m=S.got||0;today().m+=m;gain(S.pay??m);S.got=0;S.pay=0;S.bon=0;S.phase='';S.notes=[];S.run={brk:1,len:18e4,end:Date.now()+18e4}};
